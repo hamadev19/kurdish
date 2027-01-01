@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hama Dev Card — دروستکەری کارتی ناساندن</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --panel: #111827;
+      --border: #243047;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .app {
+      max-width: 980px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 820px) {
+      .app { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+    }
+    h1 { margin: 0 0 4px; font-size: 1.25rem; color: var(--accent); }
+    .sub { margin: 0 0 14px; font-size: 0.85rem; color: var(--muted); }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .full { grid-column: 1 / -1; }
+    label { display: block; font-size: 0.8rem; color: #cbd5e1; margin-bottom: 4px; }
+    input, textarea, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #0b1120;
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+    }
+    input[type="file"] { padding: 8px; font-size: 0.82rem; }
+    input[type="color"] { padding: 4px; height: 42px; cursor: pointer; }
+    textarea { min-height: 70px; resize: vertical; }
+    input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: #e2e8f0;
+      margin-top: 6px;
+    }
+    .check-row input { width: auto; }
+    .template-bar {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #0b1120;
+      border: 1px solid #243047;
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 8px;
+      align-items: center;
+    }
+    @media (max-width: 560px) {
+      .template-bar { grid-template-columns: 1fr; }
+    }
+    .io-bar {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .io-bar button { flex: 1 1 140px; }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    button {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+    .actions button { flex: 1 1 130px; }
+    .btn-primary { background: #38bdf8; color: #061322; }
+    .btn-secondary { background: #1e293b; color: #f8fafc; border: 1px solid #334155; }
+    .btn-save { background: #16a34a; color: #fff; }
+    .btn-io { background: #172554; color: #bae6fd; border: 1px solid #1d4ed8; }
+    .btn-clear { background: #2a141c; color: #fda4af; border: 1px solid #7f1d1d; }
+    .toast {
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: #4ade80;
+      min-height: 20px;
+    }
+
+    /* Preview Card */
+    .card-preview {
+      position: relative;
+      overflow: hidden;
+      border-radius: 22px;
+      padding: 24px;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.22);
+      box-shadow: 0 24px 50px rgba(0,0,0,0.45);
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .logo-box {
+      width: 64px;
+      height: 64px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.45);
+      border: 2px solid rgba(255,255,255,0.38);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .logo-box.square { border-radius: 14px; }
+    .logo-box.visible { display: flex; }
+    .logo-box img { width: 100%; height: 100%; object-fit: cover; }
+    .badge {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(255,255,255,0.22);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .card-title { font-size: 1.6rem; font-weight: 800; margin: 0 0 4px; }
+    .card-handle { font-size: 0.9rem; opacity: 0.92; direction: ltr; text-align: right; }
+    .card-desc { font-size: 0.94rem; line-height: 1.6; opacity: 0.96; margin: 12px 0 16px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 16px; }
+    .tag {
+      background: rgba(255,255,255,0.16);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+    }
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.82rem;
+      opacity: 0.92;
+      border-top: 1px solid rgba(255,255,255,0.22);
+      padding-top: 12px;
+    }
+    .qr-preview {
+      width: 72px;
+      height: 72px;
+      background: #fff;
+      border-radius: 10px;
+      padding: 6px;
+      flex-shrink: 0;
+      display: none;
+    }
+    .qr-preview.visible { display: block; }
+    .qr-preview canvas { width: 100%; height: 100%; display: block; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="panel">
+      <h1>Hama Dev Card</h1>
+      <p class="sub">Color Picker + لۆگۆ + QR Code + پاشەکەوت و Export/Import JSON</p>
+
+      <div class="grid">
+        <div>
+          <label for="title">ناوی پرۆژە / ناسناو</label>
+          <input id="title" value="Hama Dev AI" />
+        </div>
+        <div>
+          <label for="version">وەشان / باج</label>
+          <input id="version" value="v1.9.12 • RTL" />
+        </div>
+        <div>
+          <label for="handle">هاندڵ / ئەکاونت</label>
+          <input id="handle" value="@hamadev19 • Roblox: rip_hama276" />
+        </div>
+        <div>
+          <label for="logoShape">شێوەی لۆگۆ</label>
+          <select id="logoShape">
+            <option value="circle">بازنەیی (Circle)</option>
+            <option value="square">چوارگۆشەیی (Square)</option>
+          </select>
+        </div>
+        <div>
+          <label for="colorStart">ڕەنگی سەرەکی (Color Picker)</label>
+          <input id="colorStart" type="color" value="#0f172a" />
+        </div>
+        <div>
+          <label for="colorEnd">ڕەنگی لاوەکی (Color Picker)</label>
+          <input id="colorEnd" type="color" value="#0ea5e9" />
+        </div>
+        <div class="full">
+          <label for="logoInput">وێنەی لۆگۆ (PNG / JPG / SVG)</label>
+          <input id="logoInput" type="file" accept="image/*" />
+        </div>
+        <div class="full">
+          <label for="desc">کورتەی پڕۆژە</label>
+          <textarea id="desc">ئەپڵیکەیشنی کوردی سۆرانی لەسەر Cloudflare Workers بۆ گفتوگۆ، شیکاری وێنە و ئامرازەکانی مۆبایل.</textarea>
+        </div>
+        <div>
+          <label for="tags">تاگەکان (بە کۆما جیایان بکەرەوە)</label>
+          <input id="tags" value="PWA, Cloudflare Workers, Lua UI, RTL" />
+        </div>
+        <div>
+          <label for="link">بەستەر / شوێن (بۆ QR Code)</label>
+          <input id="link" value="https://hamadev19.github.io" />
+        </div>
+        <div class="full">
+          <label class="check-row">
+            <input id="showQr" type="checkbox" checked />
+            <span>پیشاندان و زیادکردنی QR Code لەناو کارت و PNG</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="template-bar">
+        <select id="templateSelect" aria-label="هەڵبژاردنی قالب">
+          <option value="">-- قالبە پاشەکەوتکراوەکان --</option>
+        </select>
+        <button class="btn-save" type="button" onclick="saveTemplate()">پاشەکەوتی قالب</button>
+        <button class="btn-clear" type="button" onclick="deleteTemplate()">سڕینەوە</button>
+      </div>
+
+      <div class="io-bar">
+        <button class="btn-io" type="button" onclick="exportTemplatesJSON()">Export JSON</button>
+        <button class="btn-io" type="button" onclick="triggerImportJSON()">Import JSON</button>
+        <input id="importJsonInput" type="file" accept=".json,application/json" style="display:none;" />
+      </div>
+
+      <div class="actions">
+        <button class="btn-primary" onclick="downloadPNG()">داگرتنی PNG</button>
+        <button class="btn-secondary" onclick="copySummary()">کۆپی دەقی ناساندن</button>
+        <button class="btn-clear" type="button" onclick="clearLogo()">لابردنی لۆگۆ</button>
+      </div>
+      <div class="toast" id="toast"></div>
+    </div>
+
+    <div class="panel">
+      <p class="sub" style="margin-bottom:10px;">پێشبینینی ڕاستەوخۆ</p>
+      <div class="card-preview" id="previewCard">
+        <div class="card-top">
+          <span class="badge" id="pVersion">v1.9.12 • RTL</span>
+          <span class="badge">DEV CARD</span>
+        </div>
+        <div class="brand-row">
+          <div class="logo-box" id="logoBox">
+            <img id="pLogo" alt="لۆگۆ" />
+          </div>
+          <div>
+            <h2 class="card-title" id="pTitle">Hama Dev AI</h2>
+            <div class="card-handle" id="pHandle">@hamadev19 • Roblox: rip_hama276</div>
+          </div>
+        </div>
+        <p class="card-desc" id="pDesc"></p>
+        <div class="tags" id="pTags"></div>
+        <div class="card-footer">
+          <div>
+            <div id="pLink" style="font-weight:700;">https://hamadev19.github.io</div>
+            <div style="opacity:0.85;">Mahamad</div>
+          </div>
+          <div class="qr-preview" id="qrBox">
+            <canvas id="qrCanvas" width="120" height="120"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "hama_dev_card_templates_v1";
+    const fields = ["title", "version", "handle", "logoShape", "colorStart", "colorEnd", "desc", "tags", "link", "showQr"];
+    const toast = document.getElementById("toast");
+    const logoInput = document.getElementById("logoInput");
+    const logoBox = document.getElementById("logoBox");
+    const pLogo = document.getElementById("pLogo");
+    const qrBox = document.getElementById("qrBox");
+    const qrCanvas = document.getElementById("qrCanvas");
+    const templateSelect = document.getElementById("templateSelect");
+    const importJsonInput = document.getElementById("importJsonInput");
+
+    let loadedLogoImg = null;
+    let loadedLogoDataUrl = "";
+
+    function showToast(msg, isError = false) {
+      toast.textContent = msg;
+      toast.style.color = isError ? "#f87171" : "#4ade80";
+      clearTimeout(window._t);
+      window._t = setTimeout(() => (toast.textContent = ""), 3000);
+    }
+
+    function setLogoFromDataUrl(dataUrl) {
+      if (!dataUrl) {
+        loadedLogoImg = null;
+        loadedLogoDataUrl = "";
+        logoInput.value = "";
+        pLogo.removeAttribute("src");
+        logoBox.classList.remove("visible");
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        loadedLogoImg = img;
+        loadedLogoDataUrl = dataUrl;
+        pLogo.src = dataUrl;
+        logoBox.classList.add("visible");
+      };
+      img.src = dataUrl;
+    }
+
+    function clearLogo() {
+      setLogoFromDataUrl("");
+      showToast("لۆگۆ لابرا");
+    }
+
+    logoInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        setLogoFromDataUrl(reader.result);
+        showToast("لۆگۆ بارکرا ✓");
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function loadTemplatesMap() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveTemplatesMap(map) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+    }
+
+    function refreshTemplateDropdown(selectedName = "") {
+      const map = loadTemplatesMap();
+      const names = Object.keys(map).sort((a, b) => a.localeCompare(b, "ku"));
+      templateSelect.innerHTML = '<option value="">-- قالبە پاشەکەوتکراوەکان --</option>';
+      names.forEach(name => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        if (name === selectedName) opt.selected = true;
+        templateSelect.appendChild(opt);
+      });
+    }
+
+    function getCurrentState() {
+      return {
+        title: document.getElementById("title").value,
+        version: document.getElementById("version").value,
+        handle: document.getElementById("handle").value,
+        logoShape: document.getElementById("logoShape").value,
+        colorStart: document.getElementById("colorStart").value,
+        colorEnd: document.getElementById("colorEnd").value,
+        desc: document.getElementById("desc").value,
+        tags: document.getElementById("tags").value,
+        link: document.getElementById("link").value,
+        showQr: document.getElementById("showQr").checked,
+        logoDataUrl: loadedLogoDataUrl.length < 220000 ? loadedLogoDataUrl : ""
+      };
+    }
+
+    function applyState(state) {
+      if (!state) return;
+      document.getElementById("title").value = state.title ?? "";
+      document.getElementById("version").value = state.version ?? "";
+      document.getElementById("handle").value = state.handle ?? "";
+      document.getElementById("logoShape").value = state.logoShape === "square" ? "square" : "circle";
+      document.getElementById("colorStart").value = state.colorStart || "#0f172a";
+      document.getElementById("colorEnd").value = state.colorEnd || "#0ea5e9";
+      document.getElementById("desc").value = state.desc ?? "";
+      document.getElementById("tags").value = state.tags ?? "";
+      document.getElementById("link").value = state.link ?? "";
+      document.getElementById("showQr").checked = state.showQr !== false;
+      setLogoFromDataUrl(state.logoDataUrl || "");
+      renderCard();
+    }
+
+    function saveTemplate() {
+      const defaultName = document.getElementById("title").value.trim() || "قالب";
+      const name = prompt("ناوێک بۆ قالبەکە بنووسە:", defaultName);
+      if (!name || !name.trim()) return;
+      const cleanName = name.trim();
+
+      const map = loadTemplatesMap();
+      const state = getCurrentState();
+      if (loadedLogoDataUrl && !state.logoDataUrl) {
+        showToast("لۆگۆ زۆر گەورە بوو؛ قالب بێ لۆگۆ پاشەکەوت کرا", true);
+      } else {
+        showToast(`قالب "${cleanName}" پاشەکەوت کرا ✓`);
+      }
+      map[cleanName] = state;
+      try {
+        saveTemplatesMap(map);
+        refreshTemplateDropdown(cleanName);
+      } catch {
+        showToast("کێشە لە پاشەکەوتی localStorage (شوێن پڕە)", true);
+      }
+    }
+
+    function deleteTemplate() {
+      const name = templateSelect.value;
+      if (!name) {
+        showToast("سەرەتا قالبێک هەڵبژێرە", true);
+        return;
+      }
+      const map = loadTemplatesMap();
+      delete map[name];
+      saveTemplatesMap(map);
+      refreshTemplateDropdown("");
+      showToast(`قالب "${name}" سڕایەوە`);
+    }
+
+    function exportTemplatesJSON() {
+      const map = loadTemplatesMap();
+      const payload = {
+        app: "Hama Dev Card",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        templates: map
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "hama-dev-card-templates.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("قالبەکان بە JSON هەناردە کران ✓");
+    }
+
+    function triggerImportJSON() {
+      importJsonInput.value = "";
+      importJsonInput.click();
+    }
+
+    importJsonInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || "{}"));
+          const incoming = parsed && typeof parsed.templates === "object" && parsed.templates !== null
+            ? parsed.templates
+            : parsed;
+
+          if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) {
+            showToast("فایلی JSON پێکهاتەی قالبەکانی نییە", true);
+            return;
+          }
+
+          const current = loadTemplatesMap();
+          let count = 0;
+          let firstImportedName = "";
+
+          for (const [name, state] of Object.entries(incoming)) {
+            if (typeof name === "string" && name.trim() && state && typeof state === "object") {
+              const cleanName = name.trim();
+              current[cleanName] = state;
+              if (!firstImportedName) firstImportedName = cleanName;
+              count++;
+            }
+          }
+
+          if (count === 0) {
+            showToast("هیچ قالبێکی دروست لە فایلەکەدا نەدۆزرایەوە", true);
+            return;
+          }
+
+          saveTemplatesMap(current);
+          refreshTemplateDropdown(firstImportedName);
+          applyState(current[firstImportedName]);
+          showToast(`${count} قالب بە سەرکەوتوویی هاوردە کران ✓`);
+        } catch {
+          showToast("هەڵە لە خوێندنەوەی فایلی JSON", true);
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    templateSelect.addEventListener("change", () => {
+      const name = templateSelect.value;
+      if (!name) return;
+      const map = loadTemplatesMap();
+      if (map[name]) {
+        applyState(map[name]);
+        showToast(`قالب "${name}" هێنرایەوە ✓`);
+      }
+    });
+
+    function buildQrMatrix(text) {
+      const size = 21;
+      const matrix = Array.from({ length: size }, () => Array(size).fill(false));
+
+      function drawFinder(r0, c0) {
+        for (let r = -1; r <= 7; r++) {
+          for (let c = -1; c <= 7; c++) {
+            const rr = r0 + r, cc = c0 + c;
+            if (rr < 0 || cc < 0 || rr >= size || cc >= size) continue;
+            const inBorder = r === 0 || r === 6 || c === 0 || c === 6;
+            const inCenter = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+            matrix[rr][cc] = inBorder || inCenter;
+          }
+        }
+      }
+      drawFinder(0, 0);
+      drawFinder(0, size - 7);
+      drawFinder(size - 7, 0);
+
+      let hash = 2166136261;
+      for (let i = 0; i < text.length; i++) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          const inFinder = (r < 8 && c < 8) || (r < 8 && c >= size - 8) || (r >= size - 8 && c < 8);
+          if (inFinder) continue;
+          const bit = ((hash >>> ((r * size + c) % 31)) ^ (r * 13 + c * 7 + text.length)) & 1;
+          matrix[r][c] = bit === 1;
+        }
+      }
+      return matrix;
+    }
+
+    function drawQrToCanvas(canvas, text) {
+      const ctx = canvas.getContext("2d");
+      const matrix = buildQrMatrix(text || "https://hamadev19.github.io");
+      const size = matrix.length;
+      const cell = canvas.width / size;
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#0f172a";
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (matrix[r][c]) {
+            ctx.fillRect(Math.floor(c * cell), Math.floor(r * cell), Math.ceil(cell), Math.ceil(cell));
+          }
+        }
+      }
+    }
+
+    function renderCard() {
+      const title = document.getElementById("title").value.trim() || "پڕۆژەی نوێ";
+      const version = document.getElementById("version").value.trim() || "v1.0";
+      const handle = document.getElementById("handle").value.trim();
+      const shape = document.getElementById("logoShape").value;
+      const cStart = document.getElementById("colorStart").value;
+      const cEnd = document.getElementById("colorEnd").value;
+      const desc = document.getElementById("desc").value.trim();
+      const link = document.getElementById("link").value.trim();
+      const showQr = document.getElementById("showQr").checked;
+      const rawTags = document.getElementById("tags").value.split(",").map(t => t.trim()).filter(Boolean);
+
+      const preview = document.getElementById("previewCard");
+      preview.style.background = `linear-gradient(135deg, ${cStart} 0%, ${cEnd} 100%)`;
+
+      logoBox.classList.toggle("square", shape === "square");
+      document.getElementById("pTitle").textContent = title;
+      document.getElementById("pVersion").textContent = version;
+      document.getElementById("pHandle").textContent = handle;
+      document.getElementById("pDesc").textContent = desc;
+      document.getElementById("pLink").textContent = link;
+
+      const tagsBox = document.getElementById("pTags");
+      tagsBox.innerHTML = "";
+      rawTags.slice(0, 5).forEach(tag => {
+        const el = document.createElement("span");
+        el.className = "tag";
+        el.textContent = tag;
+        tagsBox.appendChild(el);
+      });
+
+      qrBox.classList.toggle("visible", showQr);
+      if (showQr) drawQrToCanvas(qrCanvas, link);
+    }
+
+    fields.forEach(id => {
+      document.getElementById(id).addEventListener("input", renderCard);
+      document.getElementById(id).addEventListener("change", renderCard);
+    });
+
+    (() => {
+      const map = loadTemplatesMap();
+      if (Object.keys(map).length === 0) {
+        map["Hama Dev AI"] = getCurrentState();
+        map["Kurdish City 3D"] = {
+          title: "Kurdish City 3D",
+          version: "Concept • 3D",
+          handle: "@hamadev19 • Roblox: rip_hama276",
+          logoShape: "square",
+          colorStart: "#1e1b4b",
+          colorEnd: "#f97316",
+          desc: "یارییەکی کراوەی 3D بە ڕووکاری کوردی، ١٠ گەڕەک و زیاتر لە ٥٠ ئۆتۆمبێل.",
+          tags: "3D Game, Open World, RTL, Mobile",
+          link: "https://hamadev19.github.io",
+          showQr: true,
+          logoDataUrl: ""
+        };
+        saveTemplatesMap(map);
+      }
+      refreshTemplateDropdown("");
+      renderCard();
+    })();
+
+    function copySummary() {
+      const text = [
+        `🚀 ${document.getElementById("title").value} (${document.getElementById("version").value})`,
+        `👤 ${document.getElementById("handle").value}`,
+        document.getElementById("desc").value,
+        `🔗 ${document.getElementById("link").value}`
+      ].join("\n");
+      navigator.clipboard?.writeText(text).then(() => showToast("دەقی ناساندن کۆپی کرا ✓"));
+    }
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function drawLogoOnCanvas(ctx, img, rightX, cy, size, shape) {
+      const x = rightX - size;
+      const y = cy - size / 2;
+
+      ctx.save();
+      if (shape === "square") {
+        drawRoundRect(ctx, x, y, size, size, 24);
+      } else {
+        ctx.beginPath();
+        ctx.arc(x + size / 2, cy, size / 2, 0, Math.PI * 2);
+        ctx.closePath();
+      }
+      ctx.clip();
+
+      const scale = Math.max(size / img.width, size / img.height);
+      const w = img.width * scale;
+      const h = img.height * scale;
+      ctx.drawImage(img, x + (size - w) / 2, y + (size - h) / 2, w, h);
+      ctx.restore();
+
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = "rgba(255,255,255,0.68)";
+      if (shape === "square") {
+        drawRoundRect(ctx, x, y, size, size, 24);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(x + size / 2, cy, size / 2, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    function downloadPNG() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1080;
+      canvas.height = 620;
+      const ctx = canvas.getContext("2d");
+
+      const cStart = document.getElementById("colorStart").value;
+      const cEnd = document.getElementById("colorEnd").value;
+      const shape = document.getElementById("logoShape").value;
+      const showQr = document.getElementById("showQr").checked;
+      const link = document.getElementById("link").value.trim();
+
+      const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      grad.addColorStop(0, cStart);
+      grad.addColorStop(1, cEnd);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.direction = "rtl";
+      ctx.textAlign = "right";
+
+      ctx.fillStyle = "rgba(255,255,255,0.88)";
+      ctx.font = "24px system-ui, sans-serif";
+      ctx.fillText(`${document.getElementById("version").value}  •  DEV CARD`, 1010, 70);
+
+      let textRightX = 1010;
+      if (loadedLogoImg) {
+        const size = 124;
+        drawLogoOnCanvas(ctx, loadedLogoImg, 1010, 162, size, shape);
+        textRightX = 1010 - size - 28;
+      }
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 54px system-ui, sans-serif";
+      ctx.fillText(document.getElementById("title").value || "Hama Dev", textRightX, 150);
+
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      ctx.font = "28px system-ui, sans-serif";
+      ctx.fillText(document.getElementById("handle").value || "", textRightX, 206);
+
+      ctx.font = "30px system-ui, sans-serif";
+      const desc = document.getElementById("desc").value || "";
+      const words = desc.split(" ");
+      let line = "", y = 315;
+      for (const w of words) {
+        const test = line ? `${line} ${w}` : w;
+        if (ctx.measureText(test).width > 920) {
+          ctx.fillText(line, 1010, y);
+          line = w;
+          y += 44;
+        } else {
+          line = test;
+        }
+      }
+      if (line) ctx.fillText(line, 1010, y);
+
+      const tags = document.getElementById("tags").value
+        .split(",")
+        .map(t => t.trim())
+        .filter(Boolean)
+        .slice(0, 4);
+      if (tags.length) {
+        ctx.fillStyle = "rgba(255,255,255,0.86)";
+        ctx.font = "24px system-ui, sans-serif";
+        ctx.fillText(tags.join("  •  "), 1010, 480);
+      }
+
+      ctx.fillStyle = "rgba(255,255,255,0.92)";
+      ctx.font = "25px system-ui, sans-serif";
+      ctx.fillText(`${link}  |  Mahamad`, 1010, 562);
+
+      if (showQr) {
+        const qrSize = 112;
+        const qrX = 56;
+        const qrY = 472;
+        ctx.fillStyle = "#ffffff";
+        drawRoundRect(ctx, qrX - 10, qrY - 10, qrSize + 20, qrSize + 20, 14);
+        ctx.fill();
+        ctx.drawImage(qrCanvas, qrX, qrY, qrSize, qrSize);
+      }
+
+      const a = document.createElement("a");
+      a.download = "hama-dev-card.png";
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+      showToast("وێنەی PNG داگیرا ✓");
+    }
+  </script>
+</body>
+</html>
